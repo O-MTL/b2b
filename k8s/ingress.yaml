@@ -1,0 +1,29 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: b2b-ecommerce
+  namespace: b2b-ecommerce
+  labels:
+    app.kubernetes.io/name: b2b-ecommerce
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    # Uncomment if using cert-manager:
+    # cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - b2b.example.com
+      secretName: b2b-ecommerce-tls
+  rules:
+    - host: b2b.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: b2b-ecommerce
+                port:
+                  name: http

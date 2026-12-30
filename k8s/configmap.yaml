@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: b2b-ecommerce-config
+  namespace: b2b-ecommerce
+data:
+  NODE_ENV: "production"
+  PORT: "3000"
+  HOSTNAME: "0.0.0.0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  NEXT_PUBLIC_APP_URL: "https://b2b.example.com"
+  NEXT_PUBLIC_APP_NAME: "B2B Wholesale"
+  PAYPAL_ENVIRONMENT: "sandbox"
+  EMAIL_FROM: "B2B Wholesale <pedidos@email.example.com>"
+  PLATFORM_ADMIN_EMAILS: "admin@example.com"

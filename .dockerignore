@@ -1,0 +1,31 @@
+# Dependencies & build artifacts
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+
+# Version control & editor
+.git
+.gitignore
+.github
+.claude
+.vscode
+.idea
+
+# Environment & secrets (NEVER bake .env into Docker images)
+.env
+.env.*
+!.env.example
+*.pem
+
+# Infrastructure & docs not needed inside container
+k8s
+supabase
+README.md
+supabase-schema.sql
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store

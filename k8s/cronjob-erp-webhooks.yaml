@@ -1,0 +1,55 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: b2b-erp-webhooks
+  namespace: b2b-ecommerce
+  labels:
+    app.kubernetes.io/name: b2b-ecommerce
+    app.kubernetes.io/component: erp-webhooks
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: trigger-erp-webhooks
+              image: curlimages/curl:8.11.1
+              args:
+                - "-fsS"
+                - "-X"
+                - "POST"
+                - "-H"
+                - "Authorization: Bearer $(CRON_SECRET)"
+                - "http://b2b-ecommerce.b2b-ecommerce.svc.cluster.local/api/webhooks/erp"
+              env:
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: b2b-ecommerce-secret
+                      key: CRON_SECRET
+              resources:
+                requests:
+                  cpu: "25m"
+                  memory: "32Mi"
+                limits:
+                  cpu: "100m"
+                  memory: "64Mi"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
