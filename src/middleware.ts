@@ -1,21 +1,50 @@
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+
+const PROTECTED_PATHS = [
+  "/dashboard",
+  "/admin",
+  "/account",
+  "/orders",
+  "/rfqs",
+  "/quotes",
+];
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
+  const isProtectedPath = PROTECTED_PATHS.some((path) =>
+    request.nextUrl.pathname.startsWith(path)
+  );
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.error(
+      "[Middleware] Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY"
+    );
+    if (isProtectedPath) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/auth/login";
+      url.searchParams.set("redirect", request.nextUrl.pathname);
+      return NextResponse.redirect(url);
+    }
+    return supabaseResponse;
+  }
+
+  let user = null;
+
+  try {
+    const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
       cookies: {
         getAll() {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) =>
+          cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
           supabaseResponse = NextResponse.next({
@@ -26,33 +55,23 @@ export async function middleware(request: NextRequest) {
           );
         },
       },
+    });
+
+    // Refresh session if expired - required for Server Components
+    const {
+      data: { user: authUser },
+    } = await supabase.auth.getUser();
+    user = authUser;
+  } catch (error) {
+    console.error("[Middleware] Error verifying Supabase session:", error);
+    if (isProtectedPath) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/auth/login";
+      url.searchParams.set("redirect", request.nextUrl.pathname);
+      return NextResponse.redirect(url);
     }
-  );
-
-  // Refresh session if expired - required for Server Components
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  // Protected routes that require authentication
-  const protectedPaths = [
-    "/dashboard",
-    "/admin",
-    "/account",
-    "/orders",
-    "/rfqs",
-    "/quotes",
-  ];
-
-  const isProtectedPath = protectedPaths.some((path) =>
-    request.nextUrl.pathname.startsWith(path)
-  );
-
-  // Admin routes require admin role
-  const adminPaths = ["/admin"];
-  const isAdminPath = adminPaths.some((path) =>
-    request.nextUrl.pathname.startsWith(path)
-  );
+    return supabaseResponse;
+  }
 
   if (isProtectedPath && !user) {
     const url = request.nextUrl.clone();
@@ -79,9 +98,6 @@ export async function middleware(request: NextRequest) {
     }
     return redirectResponse;
   }
-
-  // For admin routes, we'll check role in the layout/page
-  // Middleware can't easily check DB roles, so we do it in the component
 
   return supabaseResponse;
 }
