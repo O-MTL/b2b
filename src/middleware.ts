@@ -84,10 +84,10 @@ export async function middleware(request: NextRequest) {
     const rawRedirect = request.nextUrl.searchParams.get("redirect");
     const safeRedirect =
       rawRedirect &&
-      rawRedirect.startsWith("/") &&
-      !rawRedirect.startsWith("//") &&
-      !rawRedirect.startsWith("/\\") &&
-      !rawRedirect.startsWith("/auth/login")
+        rawRedirect.startsWith("/") &&
+        !rawRedirect.startsWith("//") &&
+        !rawRedirect.startsWith("/\\") &&
+        !rawRedirect.startsWith("/auth/login")
         ? rawRedirect
         : "/dashboard";
 
